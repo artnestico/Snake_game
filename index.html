@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game - Retro Arcade</title>
+    <style>
+        /* Custom CSS for a retro arcade aesthetic */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            margin: 0;
+            background-color: #0d1a1d; /* Very dark background */
+            font-family: 'Arial', sans-serif;
+            color: #33ff33; /* Neon Green text color */
+            flex-direction: column;
+            text-shadow: 0 0 5px #33ff33; /* Text glow */
+            overflow: hidden; /* Crucial to prevent scrollbars */
+        }
+
+        .game-container {
+            background-color: #000000;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 30px #00ffaa, 0 0 10px #33ff33 inset;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 2px solid #00ffaa;
+        }
+
+        h1 {
+            color: #ff3399; /* Neon Pink title */
+            text-shadow: 0 0 10px #ff3399;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        #gameCanvas {
+            border: 4px solid #33ff33; /* Neon Green border */
+            background-color: #000000;
+            border-radius: 4px;
+            display: block;
+            box-shadow: 0 0 15px rgba(51, 255, 51, 0.7);
+        }
+
+        /* Styles for stats and currency display */
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #00ffaa;
+            text-shadow: 0 0 5px #00ffaa;
+            padding: 0 5px; 
+            width: 100%; 
+        }
+        
+        .status-row {
+            margin: 5px 0 10px 0;
+            font-size: 0.9rem;
+            text-align: center;
+            color: #33ff33;
+            text-shadow: 0 0 3px #33ff33;
+            width: 100%; 
+        }
+
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .game-button {
+            background-color: #ff3399; /* Neon Pink button */
+            color: black;
+            border: 3px solid #000000;
+            padding: 10px 20px;
+            border-radius: 0;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.1s ease;
+            box-shadow: 0 6px #801a4d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            user-select: none;
+        }
+
+        .game-button:hover {
+            background-color: #ff66b3;
+            box-shadow: 0 6px #801a4d;
+        }
+
+        .game-button:active {
+            box-shadow: 0 1px #801a4d;
+            transform: translateY(5px);
+        }
+        
+        /* Shop Button specific color */
+        #gameOverShopButton {
+            background-color: #00ffaa; /* Aqua/Teal color */
+            box-shadow: 0 6px #008066;
+        }
+        #gameOverShopButton:hover {
+            background-color: #77ffdd;
+            box-shadow: 0 6px #008066;
+        }
+        #gameOverShopButton:active {
+            box-shadow: 0 1px #008066;
+        }
+
+
+        /* Generic Overlay Styling */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .overlay-content {
+            padding: 40px;
+            border-radius: 5px;
+            text-align: center;
+            transform: scale(0.9);
+            animation: bounceIn 0.5s forwards;
+            max-width: 90%;
+        }
+
+        /* Game Over Specific Styles (Red) */
+        #gameOverOverlay .overlay-content {
+            background-color: #880000;
+            color: #ff0000;
+            border: 5px solid #ff0000;
+            box-shadow: 0 0 20px #ff0000, inset 0 0 10px #ffaaaa;
+        }
+        #gameOverOverlay .overlay-content h2 {
+            text-shadow: 0 0 8px #ffaaaa;
+        }
+        #gameOverOverlay .overlay-content p {
+            color: white;
+            text-shadow: none;
+        }
+        #gameOverOverlay .overlay-content .control-group {
+             display: flex;
+             justify-content: center;
+             gap: 20px;
+             margin-top: 20px;
+        }
+        #gameOverOverlay .overlay-content .game-button {
+            background-color: #ff0000;
+            color: white;
+            box-shadow: 0 4px #880000;
+        }
+        #gameOverOverlay .overlay-content .game-button:hover {
+            background-color: #ff4444;
+        }
+        #gameOverOverlay .overlay-content #gameOverShopButton {
+            background-color: #00ffaa;
+            box-shadow: 0 4px #008066;
+            color: black;
+        }
+        #gameOverOverlay .overlay-content #gameOverShopButton:hover {
+            background-color: #77ffdd;
+        }
+
+        /* Start Screen Specific Styles (Aqua/Green) */
+        #startOverlay .overlay-content {
+            background-color: #004d40;
+            color: #00ffaa;
+            border: 5px solid #00ffaa;
+            box-shadow: 0 0 20px #00ffaa, inset 0 0 10px #77ffdd;
+        }
+        #startOverlay .overlay-content h2, #startOverlay .overlay-content p {
+             text-shadow: 0 0 5px #77ffdd;
+        }
+        
+        /* Shop Overlay Specific Styles */
+        #shopOverlay .overlay-content {
+            background-color: #000000;
+            color: #ccff33; /* Yellow Green */
+            border: 5px solid #ccff33;
+            box-shadow: 0 0 20px #ccff33, inset 0 0 10px #ffffaa;
+            max-width: 500px;
+        }
+        #shopOverlay h2 {
+            color: #ff3399; /* Pink title */
+            text-shadow: 0 0 8px #ff3399;
+            margin-bottom: 20px;
+        }
+        #shopOverlay .item-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #00ffaa;
+            margin-top: 10px;
+        }
+        #shopOverlay .item-desc {
+            font-size: 1rem;
+            color: #ddd;
+            margin: 5px 0;
+        }
+        #shopOverlay .item-effect {
+            font-size: 0.9rem;
+            color: #ccff33;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        .shop-item {
+            border-bottom: 1px solid rgba(204, 255, 51, 0.3);
+            padding: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .buy-button {
+            min-width: 120px;
+            margin-left: 15px;
+        }
+        .buy-button:disabled {
+            background-color: #333;
+            color: #888;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #shopStatus {
+            color: #ff3399;
+            font-weight: bold;
+            height: 1.2rem;
+            margin: 10px 0;
+            text-shadow: 0 0 5px #ff3399;
+        }
+
+
+        @keyframes bounceIn {
+            to { transform: scale(1); }
+        }
+
+        .overlay-content h2 {
+            margin-top: 0;
+            font-size: 3rem;
+        }
+
+        .overlay-content p {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>CLASSIC SNAKE</h1>
+        <!-- INFO PANEL STRUCTURE -->
+        <div class="stats-row">
+            <div id="score">SCORE: 0</div>
+            <div id="levelDisplay">LEVEL: 1</div>
+        </div>
+        <!-- Currency Display -->
+        <div class="stats-row">
+            <div id="highScoreDisplay">HIGH SCORE: 0</div>
+            <div id="totalScoreDisplay">POINTS: 0</div>
+        </div>
+        <div class="status-row">
+            <div id="status">PRESS START or an arrow key (or WASD) to begin!</div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="controls">
+            <button class="game-button" id="startButton">START / RESTART</button>
+            <!-- SHOP button removed from main controls -->
+        </div>
+        
+        <!-- GAME OVER OVERLAY -->
+        <div class="overlay" id="gameOverOverlay">
+            <div class="overlay-content">
+                <h2 id="gameOverText">GAME OVER!</h2>
+                <p id="finalScore">Final Score: 0</p>
+                <div class="control-group">
+                    <button class="game-button" id="playAgainButton">Play Again</button>
+                    <!-- Shop button remains here for post-game access -->
+                    <button class="game-button" id="gameOverShopButton">Go to Shop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- READY TO START OVERLAY -->
+        <div class="overlay" id="startOverlay">
+            <div class="overlay-content">
+                <h2>READY?</h2>
+                <p>PRESS ANY ARROW KEY, WASD, OR START TO BEGIN!</p>
+            </div>
+        </div>
+        
+        <!-- SHOP OVERLAY -->
+        <div class="overlay" id="shopOverlay">
+            <div class="overlay-content">
+                <h2>THE ARCADE SHOP</h2>
+                <p id="shopTotalScore" style="font-size: 1.5rem; color: #ff3399;">Your Points: 0</p>
+                <div id="shopStatus"></div>
+                <div id="shopItems">
+                    <!-- Shop items will be rendered here by JavaScript -->
+                </div>
+                <button class="game-button" id="closeShopButton">Close Shop</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const statusDisplay = document.getElementById('status');
+        const startButton = document.getElementById('startButton');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const startOverlay = document.getElementById('startOverlay'); 
+        const shopOverlay = document.getElementById('shopOverlay');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const totalScoreDisplay = document.getElementById('totalScoreDisplay');
+        const gameContainer = document.querySelector('.game-container');
+        const statsRows = document.querySelectorAll('.stats-row'); 
+        const statusRow = document.querySelector('.status-row');
+        const playAgainButton = document.getElementById('playAgainButton');
+        const gameOverShopButton = document.getElementById('gameOverShopButton');
+        const closeShopButton = document.getElementById('closeShopButton');
+
+        // --- Game & Persistence State ---
+        const GRID_SIZE = 20; 
+        let TILE_SIZE; 
+        const INITIAL_GAME_SPEED = 100;
+        const SPEED_DECREASE = 5;
+        const MAX_SPEED = 50;
+        const LEVEL_UP_SCORE = 50;
+        const POINTS_PER_LEVEL = 10; // New: Currency awarded per level
+
+        let totalScore = 0; // Currency
+        let highScore = 0;
+        
+        // Upgrade definitions: level tracks the current purchase level.
+        // Cost calculation: Cost = (current level + 1) * 10
+        let upgrades = {
+            startLength: { level: 0, cost: 10, baseValue: 3, increment: 2, maxLevel: 2, description: "Start with longer snake segments (Max: 7)." },
+            speedMultiplier: { level: 0, cost: 10, baseValue: 1, increment: 0.1, maxLevel: 3, description: "Permanently reduce game speed by 10% per level." },
+            scoreBoost: { level: 0, cost: 10, baseValue: 10, increment: 10, maxLevel: 3, description: "Increase points gained per food by 10 per level." }
+        };
+
+        // Standard Game State
+        let snake;
+        let food; // food now includes {x, y, type}
+        let dx; 
+        let dy; 
+        let score = 0;
+        let currentLevel = 1;
+        let gameSpeed = INITIAL_GAME_SPEED;
+        let isPlaying = false;
+        let changingDirection = false;
+        let currentColorBody = ''; 
+        let currentColorHead = ''; 
+
+        const LEVEL_COLORS_MAP = [
+            { body: '#33ff33', head: '#00cc00' }, 
+            { body: '#00ffaa', head: '#00b377' }, 
+            { body: '#ccff33', head: '#99cc00' }, 
+            { body: '#9933ff', head: '#6600cc' }, 
+            { body: '#ff6633', head: '#cc3300' } 
+        ];
+        const COLOR_CANVAS_BG = '#000000'; 
+
+        // --- Improved Pixelated Food Sprites (6x6 grid relative to TILE_SIZE) ---
+        // Format: ['#color', relativeX (0-5), relativeY (0-5)]
+        const FOOD_SPRITES = {
+            APPLE: {
+                glowColor: '#ff0033', // Red glow
+                gridSize: 6,
+                data: [
+                    // Stem (Brown)
+                    ['#654321', 2, 0], ['#654321', 3, 0], 
+                    // Body (Red)
+                    ['#cc0000', 1, 1], ['#cc0000', 2, 1], ['#cc0000', 3, 1], ['#cc0000', 4, 1],
+                    ['#cc0000', 0, 2], ['#cc0000', 1, 2], ['#cc0000', 2, 2], ['#cc0000', 3, 2], ['#cc0000', 4, 2], ['#cc0000', 5, 2],
+                    ['#cc0000', 0, 3], ['#cc0000', 1, 3], ['#cc0000', 2, 3], ['#cc0000', 3, 3], ['#cc0000', 4, 3], ['#cc0000', 5, 3],
+                    ['#cc0000', 1, 4], ['#cc0000', 2, 4], ['#cc0000', 3, 4], ['#cc0000', 4, 4],
+                    ['#cc0000', 2, 5], ['#cc0000', 3, 5], 
+                    // Highlight (Pink/White)
+                    ['#ff9999', 1, 2], ['#ff9999', 2, 2], 
+                ]
+            },
+            DONUT: {
+                glowColor: '#ffff00', // Yellow glow
+                gridSize: 6,
+                data: [
+                    // Outer Ring (Tan Bread)
+                    ['#d2b48c', 0, 2], ['#d2b48c', 5, 2],
+                    ['#d2b48c', 0, 3], ['#d2b48c', 5, 3],
+                    ['#d2b48c', 1, 1], ['#d2b48c', 4, 1],
+                    ['#d2b48c', 1, 4], ['#d2b48c', 4, 4],
+                    ['#d2b48c', 2, 0], ['#d2b48c', 3, 0],
+                    ['#d2b48c', 2, 5], ['#d2b48c', 3, 5],
+                    
+                    // Frosting (Pink)
+                    ['#ff99cc', 1, 2], ['#ff99cc', 4, 2],
+                    ['#ff99cc', 1, 3], ['#ff99cc', 4, 3],
+                    ['#ff99cc', 2, 1], ['#ff99cc', 3, 1],
+                    ['#ff99cc', 2, 4], ['#ff99cc', 3, 4],
+                    
+                    // Sprinkles
+                    ['#33ccff', 2, 2], // Blue
+                    ['#cc33ff', 3, 3], // Purple
+                    ['#ffff33', 1, 3], // Yellow
+                ]
+            },
+            BURGER: {
+                glowColor: '#ff6600', // Orange glow
+                gridSize: 6,
+                data: [
+                    // Top Bun (Tan)
+                    ['#e0b48c', 1, 0], ['#e0b48c', 2, 0], ['#e0b48c', 3, 0], ['#e0b48c', 4, 0],
+                    ['#e0b48c', 0, 1], ['#e0b48c', 1, 1], ['#e0b48c', 2, 1], ['#e0b48c', 3, 1], ['#e0b48c', 4, 1], ['#e0b48c', 5, 1],
+                    // Lettuce (Green)
+                    ['#008000', 0, 2], ['#008000', 1, 2], ['#008000', 2, 2], ['#008000', 3, 2], ['#008000', 4, 2], ['#008000', 5, 2],
+                    // Cheese (Yellow)
+                    ['#ffcc33', 0, 3], ['#ffcc33', 1, 3], ['#ffcc33', 2, 3], ['#ffcc33', 3, 3], ['#ffcc33', 4, 3], ['#ffcc33', 5, 3],
+                    // Patty (Brown)
+                    ['#654321', 0, 4], ['#654321', 1, 4], ['#654321', 2, 4], ['#654321', 3, 4], ['#654321', 4, 4], ['#654321', 5, 4],
+                    // Bottom Bun (Tan)
+                    ['#e0b48c', 1, 5], ['#e0b48c', 2, 5], ['#e0b48c', 3, 5], ['#e0b48c', 4, 5],
+                ]
+            }
+        };
+        const FOOD_TYPES = Object.keys(FOOD_SPRITES);
+
+
+        // --- Firebase Functions ---
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase config is missing.");
+                initGame();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug');
+
+                // Sign in logic
+                const __initial_auth_token = typeof window.__initial_auth_token !== 'undefined' ? window.__initial_auth_token : undefined;
+                if (__initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Auth state listener
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        isAuthReady = true;
+                        loadProfile();
+                    } else {
+                        // Fallback if sign-in fails or user logs out
+                        userId = crypto.randomUUID();
+                        isAuthReady = true;
+                        loadProfile();
+                    }
+                });
+            } catch (e) {
+                console.error("Firebase initialization failed:", e);
+                initGame(); // Fallback to starting game without persistence
+            }
+        }
+
+        async function loadProfile() {
+            // Guard clause to ensure we only proceed after auth is settled
+            if (!db || !userId) {
+                initGame();
+                return;
+            }
+
+            try {
+                const profileDocRef = doc(db, 'artifacts', appId, 'users', userId, 'snake_profile', 'upgrades_data');
+                const docSnap = await getDoc(profileDocRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    totalScore = data.totalScore || 0;
+                    highScore = data.highScore || 0;
+                    
+                    // Load saved upgrade levels
+                    if (data.upgrades) {
+                        Object.keys(upgrades).forEach(key => {
+                            if (data.upgrades[key] && data.upgrades[key].level !== undefined) {
+                                upgrades[key].level = data.upgrades[key].level;
+                            }
+                        });
+                    }
+                } else {
+                    // Save initial profile if none exists
+                    await saveProfile(); 
+                }
+
+            } catch (e) {
+                console.error("Error loading profile:", e);
+            }
+            // Always initialize the game after attempting to load the profile
+            initGame();
+        }
+
+        async function saveProfile() {
+            if (!db || !userId) return;
+
+            try {
+                const profileDocRef = doc(db, 'artifacts', appId, 'users', userId, 'snake_profile', 'upgrades_data');
+                
+                const savedUpgrades = {};
+                Object.keys(upgrades).forEach(key => {
+                    savedUpgrades[key] = { level: upgrades[key].level };
+                });
+
+                await setDoc(profileDocRef, {
+                    totalScore: totalScore,
+                    highScore: highScore,
+                    upgrades: savedUpgrades,
+                    lastPlayed: new Date(),
+                }, { merge: true });
+
+            } catch (e) {
+                console.error("Error saving profile:", e);
+            }
+        }
+
+        // --- Game Initialization & Logic ---
+
+        function initGamePosition() {
+            // Apply starting length upgrade effect
+            const lengthLevel = upgrades.startLength.level;
+            const initialLength = upgrades.startLength.baseValue + (lengthLevel * upgrades.startLength.increment); 
+
+            // Place snake near the center/left
+            const startX = Math.floor(GRID_SIZE / 4);
+            const startY = Math.floor(GRID_SIZE / 2);
+            
+            snake = [];
+            for(let i = 0; i < initialLength; i++) {
+                snake.push({ x: TILE_SIZE * (startX - i), y: TILE_SIZE * startY });
+            }
+            
+            dx = TILE_SIZE;
+            dy = 0;
+            
+            generateFood();
+        }
+
+        function resizeCanvas() {
+            // Buffer to account for title, stats, controls, and padding
+            const verticalBuffer = 200; // Increased buffer for new stats row
+            const horizontalBuffer = 40; 
+            
+            const maxWidth = window.innerWidth - horizontalBuffer;
+            const maxHeight = window.innerHeight - verticalBuffer; 
+            
+            let size = Math.min(maxWidth, maxHeight);
+            size = Math.floor(size / GRID_SIZE) * GRID_SIZE;
+            size = Math.max(200, Math.min(600, size));
+
+            canvas.width = size;
+            canvas.height = size;
+            
+            TILE_SIZE = canvas.width / GRID_SIZE;
+            
+            const finalCanvasWidth = canvas.width;
+            gameContainer.style.width = `${finalCanvasWidth + 40}px`; 
+            
+            // Apply dynamic width to all rows
+            statsRows.forEach(row => row.style.width = `${finalCanvasWidth}px`);
+            statusRow.style.width = `${finalCanvasWidth}px`;
+            
+            // Recalculate dx/dy based on the new TILE_SIZE if direction is set
+            if (dx || dy) {
+                const currentDirectionX = Math.sign(dx);
+                const currentDirectionY = Math.sign(dy);
+                dx = currentDirectionX * TILE_SIZE;
+                dy = currentDirectionY * TILE_SIZE;
+            }
+
+            // Reposition and redraw if not playing (but only if TILE_SIZE is defined)
+            if (!isPlaying && TILE_SIZE) {
+                initGamePosition();
+                drawGame();
+            }
+        }
+
+        function updateColors() {
+            const index = (currentLevel - 1) % LEVEL_COLORS_MAP.length;
+            const colors = LEVEL_COLORS_MAP[index];
+            currentColorBody = colors.body;
+            currentColorHead = colors.head;
+        }
+
+        function initGame() {
+            isPlaying = false; 
+            
+            // Apply speed upgrade effect
+            const speedLevel = upgrades.speedMultiplier.level;
+            const factor = 1 - (speedLevel * upgrades.speedMultiplier.increment);
+            gameSpeed = Math.max(INITIAL_GAME_SPEED * factor, MAX_SPEED);
+            
+            resizeCanvas(); 
+            
+            score = 0;
+            currentLevel = 1; 
+            
+            updateColors(); 
+
+            // Update all displays
+            scoreDisplay.textContent = `SCORE: ${score}`;
+            levelDisplay.textContent = `LEVEL: ${currentLevel}`;
+            highScoreDisplay.textContent = `HIGH SCORE: ${highScore}`;
+            totalScoreDisplay.textContent = `POINTS: ${totalScore}`;
+            statusDisplay.textContent = "PRESS START or an arrow key (or WASD) to begin!";
+            
+            // Control overlays
+            gameOverOverlay.style.display = 'none';
+            shopOverlay.style.display = 'none';
+            startOverlay.style.display = 'flex'; 
+
+            changingDirection = false;
+            drawGame();
+        }
+        
+        // --- Drawing Functions ---
+
+        // Helper function to draw a rectangle, optionally with a full tile border/shadow
+        function drawRect(x, y, color, size = TILE_SIZE) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, size, size);
+
+            // Only apply shadow/outline if this is a full tile (not an internal pixel of the food sprite)
+            if (size === TILE_SIZE) {
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 10;
+                ctx.strokeStyle = 'rgba(0,0,0,0.5)'; // Dark outline on snake parts
+                ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function drawSnakePart(snakePart, isHead = false) {
+            drawRect(
+                snakePart.x,
+                snakePart.y,
+                isHead ? currentColorHead : currentColorBody
+            );
+        }
+
+        function drawFood() {
+            if (!food || !food.type) return;
+
+            const foodX = food.x;
+            const foodY = food.y;
+            const spriteConfig = FOOD_SPRITES[food.type];
+            const spriteData = spriteConfig.data;
+            const glowColor = spriteConfig.glowColor;
+            const P_GRID_SIZE = spriteConfig.gridSize; // 6 in our case
+            const P_SIZE = TILE_SIZE / P_GRID_SIZE; // Pixel size relative to tile
+
+            // 1. Draw the container tile outline with glow
+            ctx.fillStyle = COLOR_CANVAS_BG; 
+            ctx.fillRect(foodX, foodY, TILE_SIZE, TILE_SIZE);
+
+            // Apply food glow effect around the tile
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = glowColor; 
+            ctx.strokeRect(foodX, foodY, TILE_SIZE, TILE_SIZE);
+            ctx.shadowBlur = 0; // Reset shadow for internal drawing
+
+            // 2. Draw the individual pixels
+            spriteData.forEach(([color, px, py]) => {
+                ctx.fillStyle = color;
+                // px * P_SIZE calculates the x offset for the pixel
+                // py * P_SIZE calculates the y offset for the pixel
+                ctx.fillRect(foodX + px * P_SIZE, foodY + py * P_SIZE, P_SIZE, P_SIZE);
+            });
+        }
+
+        function drawGame() {
+            ctx.fillStyle = COLOR_CANVAS_BG; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawFood();
+            snake.forEach((part, index) => {
+                drawSnakePart(part, index === 0);
+            });
+        }
+
+        // --- Game Logic ---
+
+        function advanceSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head);
+            const didEatFood = snake[0].x === food.x && snake[0].y === food.y;
+
+            if (didEatFood) {
+                // Apply score boost upgrade effect
+                const scoreLevel = upgrades.scoreBoost.level;
+                const scorePerFood = upgrades.scoreBoost.baseValue + (scoreLevel * upgrades.scoreBoost.increment); 
+
+                score += scorePerFood;
+                scoreDisplay.textContent = `SCORE: ${score}`;
+                generateFood();
+
+                if (score > 0 && score % LEVEL_UP_SCORE === 0) {
+                    currentLevel++;
+                    levelDisplay.textContent = `LEVEL: ${currentLevel}`;
+                    updateColors(); 
+                    
+                    // Base speed decrease logic remains (separate from upgrade)
+                    gameSpeed = Math.max(gameSpeed - SPEED_DECREASE, MAX_SPEED);
+                    
+                    statusDisplay.textContent = `LEVEL UP! LEVEL ${currentLevel}!`;
+                    
+                    setTimeout(() => {
+                         if (isPlaying) {
+                             statusDisplay.textContent = "USE ARROW KEYS OR WASD TO MOVE.";
+                         }
+                    }, 1500);
+                }
+            } else {
+                snake.pop();
+            }
+            changingDirection = false;
+        }
+
+        function generateFood() {
+            let newFood;
+            const randomFoodType = FOOD_TYPES[Math.floor(Math.random() * FOOD_TYPES.length)];
+
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * GRID_SIZE) * TILE_SIZE,
+                    y: Math.floor(Math.random() * GRID_SIZE) * TILE_SIZE,
+                    type: randomFoodType // Assign the random type
+                };
+            } while (isFoodOnSnake(newFood));
+
+            food = newFood;
+        }
+
+        function isFoodOnSnake(foodLocation) {
+            return snake.some(part => part.x === foodLocation.x && part.y === foodLocation.y);
+        }
+
+        function checkCollision() {
+            const head = snake[0];
+            const hitWall = head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height;
+            let hitSelf = false;
+            for (let i = 4; i < snake.length; i++) {
+                if (snake[i].x === head.x && snake[i].y === head.y) {
+                    hitSelf = true;
+                    break;
+                }
+            }
+            return hitWall || hitSelf;
+        }
+
+        // --- Game Loop and Control ---
+
+        function main() {
+            if (!isPlaying || checkCollision()) {
+                endGame();
+                return;
+            }
+
+            setTimeout(function onTick() {
+                advanceSnake();
+                drawGame();
+                main(); 
+            }, gameSpeed);
+        }
+
+        function startGame() {
+            if (isPlaying) return;
+            isPlaying = true;
+            startOverlay.style.display = 'none'; 
+            shopOverlay.style.display = 'none';
+            statusDisplay.textContent = "USE ARROW KEYS OR WASD TO MOVE.";
+            main();
+        }
+
+        async function endGame() {
+            isPlaying = false;
+            
+            let pointsEarned = 0;
+            // Only award points if the player reached level 2 or higher
+            if (currentLevel > 1) {
+                // Calculate and award currency: 10 points per level
+                pointsEarned = currentLevel * POINTS_PER_LEVEL;
+            }
+
+            totalScore += pointsEarned;
+            highScore = Math.max(highScore, score);
+            
+            // Save profile before showing game over
+            await saveProfile(); 
+            
+            // Update displays and show Game Over UI
+            finalScoreDisplay.textContent = `FINAL SCORE: ${score} (Level ${currentLevel}) | Earned: ${pointsEarned} POINTS`;
+            totalScoreDisplay.textContent = `POINTS: ${totalScore}`; // Update currency display
+            highScoreDisplay.textContent = `HIGH SCORE: ${highScore}`;
+            
+            gameOverOverlay.style.display = 'flex';
+            statusDisplay.textContent = "GAME OVER. HIT RESTART TO PLAY AGAIN.";
+        }
+
+        // --- Shop Logic ---
+        function openShop() {
+            // Pause game if running
+            if (isPlaying) {
+                isPlaying = false;
+                statusDisplay.textContent = "GAME PAUSED. SHOP OPEN.";
+            }
+            startOverlay.style.display = 'none';
+            gameOverOverlay.style.display = 'none';
+
+            // Render shop items
+            const shopItemsContainer = document.getElementById('shopItems');
+            shopItemsContainer.innerHTML = '';
+            
+            Object.keys(upgrades).forEach(key => {
+                const up = upgrades[key];
+                const nextLevel = up.level + 1;
+                const isMax = nextLevel > up.maxLevel;
+                
+                // Cost calculation: Base cost (10) * Next Level (1, 2, 3...)
+                let currentCost = up.cost * nextLevel;
+                let nextEffect = '';
+                
+                // Calculate dynamic effect
+                if (key === 'startLength') {
+                    nextEffect = isMax ? `Max segments: ${up.baseValue + (up.maxLevel * up.increment)}` : 
+                                         `Start with ${up.baseValue + (nextLevel * up.increment)} segments.`;
+                } else if (key === 'speedMultiplier') {
+                    const factor = 1 - (nextLevel * up.increment);
+                    nextEffect = isMax ? `Max 30% speed reduction applied.` : 
+                                         `Next speed factor: ${(factor * 100).toFixed(0)}% of original speed.`;
+                } else if (key === 'scoreBoost') {
+                    nextEffect = isMax ? `Max points: ${up.baseValue + (up.maxLevel * up.increment)} per food.` : 
+                                         `Earn ${up.baseValue + (nextLevel * up.increment)} points per food.`;
+                }
+                
+                const costText = isMax ? 'MAX LEVEL' : `${currentCost} POINTS`;
+                const buttonDisabled = isMax || totalScore < currentCost;
+                
+                const itemHtml = `
+                    <div class="shop-item">
+                        <div class="item-info">
+                            <p class="item-name">${key.toUpperCase().replace(/([A-Z])/g, ' $1').trim()} (Lv. ${up.level})</p>
+                            <p class="item-desc">${up.description}</p>
+                            <p class="item-effect">Next: ${nextEffect}</p>
+                        </div>
+                        <button class="game-button buy-button" data-key="${key}" ${buttonDisabled ? 'disabled' : ''}>
+                            ${costText}
+                        </button>
+                    </div>
+                `;
+                shopItemsContainer.insertAdjacentHTML('beforeend', itemHtml);
+            });
+
+            document.getElementById('shopTotalScore').textContent = `Your Points: ${totalScore}`;
+            document.getElementById('shopStatus').textContent = '';
+            shopOverlay.style.display = 'flex';
+            
+            // Attach listener to new buttons
+            document.querySelectorAll('.buy-button').forEach(button => {
+                button.onclick = (e) => buyUpgrade(e.target.dataset.key);
+            });
+        }
+
+        function closeShop() {
+            shopOverlay.style.display = 'none';
+            
+            // If the score is > 0, assume game was paused mid-play and resume after delay. 
+            if (score > 0) { 
+                // Delay 3 seconds before resuming the game (as requested)
+                statusDisplay.textContent = "GAME RESUMING IN 3...";
+                
+                let countdown = 3;
+                
+                const timer = setInterval(() => {
+                    countdown--;
+                    if (countdown > 0) {
+                        statusDisplay.textContent = `GAME RESUMING IN ${countdown}...`;
+                    } else {
+                        clearInterval(timer);
+                        // IMPORTANT: Set isPlaying to true and restart the main loop
+                        isPlaying = true;
+                        statusDisplay.textContent = "GAME RESUMED. USE ARROW KEYS OR WASD TO MOVE.";
+                        main(); 
+                    }
+                }, 1000);
+
+            } else {
+                // If game was paused right after game over or at start
+                startOverlay.style.display = 'flex'; 
+                statusDisplay.textContent = "SHOP CLOSED. Press START to play.";
+            }
+        }
+
+        async function buyUpgrade(key) {
+            const up = upgrades[key];
+            if (!up || up.level >= up.maxLevel) return;
+
+            // Cost calculation: Base cost (10) * Next Level (1, 2, 3...)
+            let currentCost = up.cost * (up.level + 1);
+
+            const statusEl = document.getElementById('shopStatus');
+
+            if (totalScore >= currentCost) {
+                totalScore -= currentCost;
+                up.level++;
+                
+                statusEl.textContent = `${key.toUpperCase().replace(/([A-Z])/g, ' $1').trim()} upgraded to Level ${up.level}!`;
+                
+                await saveProfile();
+                openShop(); // Re-render shop to update levels/costs/buttons
+                initGame(); // Re-initialize game to apply speed upgrade immediately
+            } else {
+                statusEl.textContent = `Not enough points! You need ${currentCost} points.`;
+            }
+            setTimeout(() => statusEl.textContent = '', 2000);
+        }
+
+        // --- Input Handler and Events ---
+
+        function changeDirection(event) {
+            const keyPressed = event.keyCode;
+            
+            // 1. If game is ready to start, start it!
+            if (!isPlaying && startOverlay.style.display === 'flex') {
+                startGame();
+            }
+
+            // 2. Prevent input from affecting direction before game starts or if changing direction too quickly
+            if (changingDirection || !isPlaying) return;
+            changingDirection = true;
+
+            const LEFT_KEY = 37, RIGHT_KEY = 39, UP_KEY = 38, DOWN_KEY = 40;
+            const W_KEY = 87, A_KEY = 65, S_KEY = 83, D_KEY = 68;
+
+            const goingUp = dy === -TILE_SIZE;
+            const goingDown = dy === TILE_SIZE;
+            const goingRight = dx === TILE_SIZE;
+            const goingLeft = dx === -TILE_SIZE;
+
+            if ((keyPressed === LEFT_KEY || keyPressed === A_KEY) && !goingRight) {
+                dx = -TILE_SIZE; dy = 0;
+            } else if ((keyPressed === UP_KEY || keyPressed === W_KEY) && !goingDown) {
+                dx = 0; dy = -TILE_SIZE;
+            } else if ((keyPressed === RIGHT_KEY || keyPressed === D_KEY) && !goingLeft) {
+                dx = TILE_SIZE; dy = 0;
+            } else if ((keyPressed === DOWN_KEY || keyPressed === S_KEY) && !goingUp) {
+                dx = 0; dy = TILE_SIZE;
+            }
+        }
+
+        // --- Event Listeners Setup ---
+        document.addEventListener('keydown', changeDirection);
+
+        startButton.addEventListener('click', () => {
+             // Restart or Start
+             if (isPlaying) { 
+                initGame();
+             } else {
+                startGame();
+             }
+        });
+        
+        playAgainButton.addEventListener('click', initGame);
+        gameOverShopButton.addEventListener('click', openShop);
+        closeShopButton.addEventListener('click', closeShop);
+
+        window.addEventListener('resize', resizeCanvas); 
+
+        // Initialize Firebase and then the Game
+        window.onload = initializeFirebase;
+
+    </script>
+</body>
+</html>
